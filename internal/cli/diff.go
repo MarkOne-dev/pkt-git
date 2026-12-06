@@ -20,6 +20,10 @@ func newDiffCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "diff [ref1] [ref2]",
 		Short: "Show a human-readable network diff instead of raw XML",
+		Example: "  pkt diff                  # compare working snapshot against HEAD\n" +
+			"  pkt diff --topology       # show only added/removed devices and cables\n" +
+			"  pkt diff --configs        # show only IOS running-config changes\n" +
+			"  pkt diff main HEAD        # compare two Git branches/commits",
 		Args:  maxArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if topologyOnly && configsOnly {

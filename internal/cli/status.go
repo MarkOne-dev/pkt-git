@@ -21,6 +21,7 @@ func newStatusCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
 		Short: "Show sync status of Packet Tracer binaries, snapshots, and pending network changes",
+		Example: "  pkt status                # check binary/snapshot sync and pending changes vs HEAD",
 		Args:  exactArgs(0),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			out := cmd.OutOrStdout()

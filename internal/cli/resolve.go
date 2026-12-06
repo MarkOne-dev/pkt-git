@@ -11,6 +11,9 @@ func newResolveCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "resolve [--ours|--theirs]",
 		Short: "Report or resolve snapshot merge conflicts",
+		Example: "  pkt resolve               # list conflicted devices/links and line markers\n" +
+			"  pkt resolve --ours        # keep current branch topology and rebuild .pkt\n" +
+			"  pkt resolve --theirs      # accept incoming branch topology and rebuild .pkt",
 		Args:  exactArgs(0),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if ours && theirs {

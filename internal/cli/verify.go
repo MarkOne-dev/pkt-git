@@ -17,6 +17,8 @@ func newVerifyCmd() *cobra.Command {
 		Use:     "verify [file.pkt]",
 		Aliases: []string{"check"},
 		Short:   "Verify the container round trip for a binary",
+		Example: "  pkt verify                # auto-detect single .pkt/.pka and verify integrity\n" +
+			"  pkt verify topologia/campus.pkt",
 		Args:    maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			arg := ""
