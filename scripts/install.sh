@@ -325,7 +325,6 @@ main() {
     printf "\n  ${BOLD}pkt-git${RESET} ${DIM}installer (%s/%s)${RESET}\n\n" "${PLATFORM_OS}" "${PLATFORM_ARCH}"
 
     install_git_if_missing
-    configure_git_identity_if_needed
     install_nerd_font_if_requested
 
     RESOLVED_BIN=""
@@ -339,7 +338,9 @@ main() {
     mv -f "${tmp_target}" "${target}"
     ui_ok "Installed binary to ${DIM}${target}${RESET}"
 
-    if [[ "${PKTG_SKIP_SKILLS:-0}" != "1" ]]; then
+    if [[ -t 0 && -t 1 && "${CI:-0}" != "1" && "${NONINTERACTIVE}" != "1" ]]; then
+        "${target}" setup || true
+    elif [[ "${PKTG_SKIP_SKILLS:-0}" != "1" ]]; then
         if "${target}" skills >/dev/null 2>&1; then
             ui_ok "Synced agent skills"
         fi
@@ -350,7 +351,7 @@ main() {
     local ver
     ver="$("${target}" --version 2>/dev/null || echo "installed")"
     printf "\n  ${GREEN}${BOLD}Done!${RESET} ${BOLD}%s${RESET} is ready.\n" "${ver}"
-    printf "  ${DIM}Next:${RESET} run ${CYAN}pkt init${RESET} in your lab folder, or ${CYAN}pkt doctor${RESET} to check your setup.\n\n"
+    printf "  ${DIM}Next:${RESET} run ${CYAN}pkt init${RESET} in your lab folder, or ${CYAN}pkt setup${RESET} anytime to reconfigure.\n\n"
 }
 
 main "$@"

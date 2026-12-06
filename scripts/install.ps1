@@ -179,7 +179,6 @@ try {
     Write-Host ""
 
     Install-GitIfMissing
-    Configure-GitIdentityIfMissing
     Install-NerdFontIfRequested
 
     if (-not $BinDir) {
@@ -208,7 +207,11 @@ try {
         }
     }
 
-    if ($env:PKTG_SKIP_SKILLS -ne "1") {
+    $skipInteractive = $NonInteractive -or ($env:CI -eq "1") -or ($env:PKTG_NONINTERACTIVE -eq "1") -or (-not [Environment]::UserInteractive) -or [Console]::IsOutputRedirected
+    if (-not $skipInteractive) {
+        & $target setup
+    }
+    elseif ($env:PKTG_SKIP_SKILLS -ne "1") {
         & $target skills | Out-Null
         if ($LASTEXITCODE -eq 0) { Write-StepOk "Synced agent skills" }
     }
