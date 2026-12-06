@@ -98,6 +98,9 @@ func NewRootCmd() *cobra.Command {
 	setupCmd := newSetupCmd()
 	setupCmd.GroupID = "collab"
 
+	updateCmd := newUpdateCmd()
+	updateCmd.GroupID = "collab"
+
 	welcomeCmd := newWelcomeCmd()
 	welcomeCmd.GroupID = "core"
 
@@ -120,6 +123,7 @@ func NewRootCmd() *cobra.Command {
 		skillsCmd,
 		doctorCmd,
 		setupCmd,
+		updateCmd,
 		languageCmd,
 		newPreCommitCmd(),
 		newPostMergeCmd(),
