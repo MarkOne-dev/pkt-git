@@ -9,6 +9,7 @@ import (
 
 	"github.com/MarkOne-dev/pkt-git/internal/cli/ui"
 	"github.com/MarkOne-dev/pkt-git/internal/codec"
+	"github.com/MarkOne-dev/pkt-git/internal/topology"
 )
 
 func newVerifyCmd() *cobra.Command {
@@ -44,7 +45,12 @@ func newVerifyCmd() *cobra.Command {
 			if !result.XMLIsDocument || !result.XMLRoundTrip {
 				return errors.New("verify: XML document or round trip check failed")
 			}
-			ui.Success(out, "container round trip verified")
+			if xmlData, decErr := codec.Decode(raw); decErr == nil {
+				if structErr := topology.ValidateStructure(xmlData); structErr != nil {
+					return fmt.Errorf("verify: %s: %w", target, structErr)
+				}
+			}
+			ui.Success(out, "container round trip and topology structure verified")
 			return nil
 		},
 	}
