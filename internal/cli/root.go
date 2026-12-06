@@ -71,6 +71,9 @@ func NewRootCmd() *cobra.Command {
 	inspectCmd := newInspectCmd()
 	inspectCmd.GroupID = "inspect"
 
+	diffCmd := newDiffCmd()
+	diffCmd.GroupID = "inspect"
+
 	editCmd := newEditCmd()
 	editCmd.GroupID = "inspect"
 
@@ -101,6 +104,7 @@ func NewRootCmd() *cobra.Command {
 		exportCmd,
 		buildCmd,
 		inspectCmd,
+		diffCmd,
 		editCmd,
 		syncCmd,
 		resolveCmd,

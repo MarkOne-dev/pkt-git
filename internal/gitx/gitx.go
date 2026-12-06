@@ -110,6 +110,12 @@ func (r *Repo) RevParse(rev string) (string, error) {
 	return strings.TrimSpace(out), nil
 }
 
+// ShowFile returns the contents of repoRelPath at the given Git revision.
+func (r *Repo) ShowFile(rev, repoRelPath string) ([]byte, error) {
+	spec := fmt.Sprintf("%s:%s", rev, repoRelPath)
+	return r.RunBytes("show", spec)
+}
+
 // Toplevel returns the repository root.
 func (r *Repo) Toplevel() (string, error) {
 	out, err := r.Run("rev-parse", "--show-toplevel")
