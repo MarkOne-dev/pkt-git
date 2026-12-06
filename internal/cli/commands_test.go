@@ -214,11 +214,11 @@ func TestInspectCommand(t *testing.T) {
 }
 
 func TestInspectCommandUsage(t *testing.T) {
-	code, _, stderr := runCLI("inspect")
+	code, _, stderr := runCLI("inspect", "a.pkt", "b.pkt")
 	if code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
-	if !strings.Contains(stderr, "expected 1 argument") {
+	if !strings.Contains(stderr, "at most 1 argument") {
 		t.Fatalf("stderr = %q", stderr)
 	}
 }

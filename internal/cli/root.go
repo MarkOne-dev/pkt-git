@@ -71,6 +71,12 @@ func NewRootCmd() *cobra.Command {
 	inspectCmd := newInspectCmd()
 	inspectCmd.GroupID = "inspect"
 
+	statusCmd := newStatusCmd()
+	statusCmd.GroupID = "core"
+
+	diffCmd := newDiffCmd()
+	diffCmd.GroupID = "inspect"
+
 	editCmd := newEditCmd()
 	editCmd.GroupID = "inspect"
 
@@ -98,9 +104,11 @@ func NewRootCmd() *cobra.Command {
 	root.AddCommand(
 		welcomeCmd,
 		initCmd,
+		statusCmd,
 		exportCmd,
 		buildCmd,
 		inspectCmd,
+		diffCmd,
 		editCmd,
 		syncCmd,
 		resolveCmd,
@@ -112,6 +120,7 @@ func NewRootCmd() *cobra.Command {
 		newPreCommitCmd(),
 		newPostMergeCmd(),
 		newPostCheckoutCmd(),
+		newPrepareCommitMsgCmd(),
 	)
 
 	return root

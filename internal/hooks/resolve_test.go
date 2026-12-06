@@ -282,3 +282,38 @@ func runGitExpectFailure(t *testing.T, dir string, args ...string) {
 		t.Fatalf("git %s succeeded unexpectedly", strings.Join(args, " "))
 	}
 }
+
+func TestDescribeConflictScopes(t *testing.T) {
+	cfgScopes := describeConflictScopes("snapshot/lab/configs/R1.cfg", "<<<<<<< HEAD\nip address 10.0.0.1\n=======\nip address 10.0.0.2\n>>>>>>> feature\n")
+	if len(cfgScopes) != 1 || cfgScopes[0] != "device R1 config" {
+		t.Fatalf("cfgScopes = %v", cfgScopes)
+	}
+
+	xmlContent := `<PACKETTRACER5>
+  <NETWORK>
+    <DEVICES>
+      <DEVICE>
+        <ENGINE>
+          <NAME>R1</NAME>
+<<<<<<< HEAD
+          <LINE>hostname R1</LINE>
+=======
+          <LINE>hostname R1_NEW</LINE>
+>>>>>>> branch
+        </ENGINE>
+      </DEVICE>
+    </DEVICES>
+    <LINKS>
+<<<<<<< HEAD
+      <LINK/>
+=======
+      <LINK/>
+>>>>>>> branch
+    </LINKS>
+  </NETWORK>
+</PACKETTRACER5>`
+	xmlScopes := describeConflictScopes("snapshot/lab/base.snapshot.xml", xmlContent)
+	if len(xmlScopes) != 2 || xmlScopes[0] != "device R1" || xmlScopes[1] != "topology links" {
+		t.Fatalf("xmlScopes = %v", xmlScopes)
+	}
+}

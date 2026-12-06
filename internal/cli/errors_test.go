@@ -104,9 +104,10 @@ func TestLocalizeCLIErrors(t *testing.T) {
 
 func TestCLIExecutionLocalizedErrors(t *testing.T) {
 	dir := t.TempDir()
+	t.Chdir(dir)
 
 	// 1. Error in English via --lang en
-	code, _, stderrEn := runCLI("--lang", "en", "init", dir)
+	code, _, stderrEn := runCLI("--lang", "en", "resolve")
 	if code != 1 {
 		t.Fatalf("exit code = %d, want 1", code)
 	}
@@ -118,7 +119,7 @@ func TestCLIExecutionLocalizedErrors(t *testing.T) {
 	}
 
 	// 2. Error in Spanish via --lang es
-	code, _, stderrEs := runCLI("--lang", "es", "init", dir)
+	code, _, stderrEs := runCLI("--lang", "es", "resolve")
 	if code != 1 {
 		t.Fatalf("exit code = %d, want 1", code)
 	}
@@ -135,7 +136,8 @@ func TestCLIExecutionNoColorErrorFallback(t *testing.T) {
 	defer ui.ResetOverrides()
 
 	dir := t.TempDir()
-	code, _, stderr := runCLI("--lang", "en", "init", dir)
+	t.Chdir(dir)
+	code, _, stderr := runCLI("--lang", "en", "resolve")
 	if code != 1 {
 		t.Fatalf("exit code = %d, want 1", code)
 	}

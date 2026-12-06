@@ -6,6 +6,7 @@ import (
 
 	"github.com/MarkOne-dev/pkt-git/internal/codec"
 	"github.com/MarkOne-dev/pkt-git/internal/fsx"
+	"github.com/MarkOne-dev/pkt-git/internal/topology"
 )
 
 // BuildResult summarizes a completed rebuild.
@@ -22,6 +23,9 @@ func Build(xmlPath, outputPath string) (BuildResult, error) {
 	}
 	if err := codec.ValidateXML(xmlData); err != nil {
 		return BuildResult{}, fmt.Errorf("snapshot: invalid XML in %s: %w", xmlPath, err)
+	}
+	if err := topology.ValidateStructure(xmlData); err != nil {
+		return BuildResult{}, fmt.Errorf("snapshot: invalid topology in %s: %w", xmlPath, err)
 	}
 
 	data, err := codec.Encode(xmlData)

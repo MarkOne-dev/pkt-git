@@ -30,6 +30,7 @@ type ConflictInfo struct {
 	Binary      bool
 	Blocks      int
 	FirstMarker int
+	Scopes      []string
 }
 
 // ResolveResult describes a report or a completed resolution.
@@ -82,6 +83,7 @@ func Resolve(dir, policy string, out io.Writer) (ResolveResult, error) {
 			}
 			info.Blocks = strings.Count(string(content), "<<<<<<<")
 			info.FirstMarker = firstMarkerLine(string(content))
+			info.Scopes = describeConflictScopes(conflict, string(content))
 		}
 		result.Conflicts = append(result.Conflicts, info)
 	}
@@ -95,6 +97,9 @@ func Resolve(dir, policy string, out io.Writer) (ResolveResult, error) {
 				continue
 			}
 			fmt.Fprintf(out, "  %s  (%d conflict block(s))\n", info.Path, info.Blocks)
+			if len(info.Scopes) > 0 {
+				fmt.Fprintf(out, "    affected: %s\n", strings.Join(info.Scopes, ", "))
+			}
 			if info.FirstMarker > 0 {
 				fmt.Fprintf(out, "    first marker at line %d: (ours) vs (theirs from %s)\n", info.FirstMarker, incoming)
 			}
@@ -238,4 +243,64 @@ func hasConflictMarker(content string) bool {
 		}
 	}
 	return false
+}
+
+func describeConflictScopes(relPath, content string) []string {
+	slashPath := filepath.ToSlash(relPath)
+	if strings.Contains(slashPath, "/configs/") && strings.HasSuffix(slashPath, ".cfg") {
+		dev := strings.TrimSuffix(path.Base(slashPath), ".cfg")
+		return []string{"device " + dev + " config"}
+	}
+	if !strings.HasSuffix(slashPath, ".xml") {
+		return nil
+	}
+
+	seen := make(map[string]bool)
+	var scopes []string
+	addScope := func(s string) {
+		if s != "" && !seen[s] {
+			seen[s] = true
+			scopes = append(scopes, s)
+		}
+	}
+
+	inLinks := false
+	inDevice := false
+	currentDevice := ""
+
+	for _, line := range strings.Split(content, "\n") {
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case strings.Contains(trimmed, "<LINKS>"):
+			inLinks = true
+		case strings.Contains(trimmed, "</LINKS>"):
+			inLinks = false
+		case strings.Contains(trimmed, "<DEVICE>"):
+			inDevice = true
+			currentDevice = ""
+		case strings.Contains(trimmed, "</DEVICE>"):
+			inDevice = false
+			currentDevice = ""
+		case inDevice && strings.Contains(trimmed, "<NAME") && strings.Contains(trimmed, "</NAME>"):
+			if start := strings.Index(trimmed, ">"); start >= 0 {
+				if end := strings.Index(trimmed[start+1:], "</NAME>"); end >= 0 {
+					currentDevice = strings.TrimSpace(trimmed[start+1 : start+1+end])
+				}
+			}
+		}
+
+		if strings.HasPrefix(line, "<<<<<<<") {
+			switch {
+			case inLinks:
+				addScope("topology links")
+			case inDevice && currentDevice != "":
+				addScope("device " + currentDevice)
+			case inDevice:
+				addScope("unnamed device")
+			default:
+				addScope("topology metadata")
+			}
+		}
+	}
+	return scopes
 }

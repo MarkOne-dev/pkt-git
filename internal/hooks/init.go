@@ -25,7 +25,7 @@ const (
 	HooksPathKey = "core.hooksPath"
 )
 
-var hookNames = []string{"pre-commit", "post-merge", "post-checkout"}
+var hookNames = []string{"pre-commit", "post-merge", "post-checkout", "prepare-commit-msg"}
 
 var requiredAttributes = []string{
 	"*.pkt binary",
@@ -42,6 +42,7 @@ type InitResult struct {
 	Root              string
 	HookDir           string
 	Executable        string
+	GitInitialized    bool
 	HooksWritten      []string
 	AttributesCreated bool
 	AttributesAdded   []string
@@ -52,10 +53,34 @@ type InitResult struct {
 // work tree; an empty dir means the current directory. executable must be the
 // pkt binary path; when empty, the running executable is used.
 func Init(dir, executable string) (InitResult, error) {
+	return InitRepo(dir, executable, false)
+}
+
+// InitRepo configures a repository, optionally running "git init" when dir is
+// not yet inside a Git work tree.
+func InitRepo(dir, executable string, autoGitInit bool) (InitResult, error) {
 	repo := gitx.New(dir)
+	gitInitialized := false
 	root, err := repo.Toplevel()
 	if err != nil {
-		return InitResult{}, fmt.Errorf("hooks: %w", ErrNotRepository)
+		if !autoGitInit {
+			return InitResult{}, fmt.Errorf("hooks: %w", ErrNotRepository)
+		}
+		targetDir := dir
+		if targetDir == "" {
+			targetDir = "."
+		}
+		if mkErr := os.MkdirAll(targetDir, 0o755); mkErr != nil {
+			return InitResult{}, fmt.Errorf("hooks: create %s: %w", targetDir, mkErr)
+		}
+		if initErr := repo.Init(); initErr != nil {
+			return InitResult{}, fmt.Errorf("hooks: git init: %w", initErr)
+		}
+		gitInitialized = true
+		root, err = repo.Toplevel()
+		if err != nil {
+			return InitResult{}, fmt.Errorf("hooks: %w", ErrNotRepository)
+		}
 	}
 
 	if executable == "" {
@@ -87,9 +112,10 @@ func Init(dir, executable string) (InitResult, error) {
 	}
 
 	result := InitResult{
-		Root:       root,
-		HookDir:    hookDir,
-		Executable: executable,
+		Root:           root,
+		HookDir:        hookDir,
+		Executable:     executable,
+		GitInitialized: gitInitialized,
 	}
 	for _, name := range hookNames {
 		path := filepath.Join(hookDir, name)
