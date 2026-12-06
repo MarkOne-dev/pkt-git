@@ -32,6 +32,14 @@ func runTestHook(args []string) int {
 		_, err = PostMerge(".", args[1:], os.Stdout, os.Stderr)
 	case "post-checkout":
 		_, err = PostCheckout(".", args[1:], os.Stdout, os.Stderr)
+	case "prepare-commit-msg":
+		if len(args) >= 2 {
+			source := ""
+			if len(args) >= 3 {
+				source = args[2]
+			}
+			err = PrepareCommitMsg(".", args[1], source)
+		}
 	default:
 		err = fmt.Errorf("test hook: unknown command %q", args[0])
 	}

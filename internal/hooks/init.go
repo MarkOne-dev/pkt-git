@@ -25,7 +25,7 @@ const (
 	HooksPathKey = "core.hooksPath"
 )
 
-var hookNames = []string{"pre-commit", "post-merge", "post-checkout"}
+var hookNames = []string{"pre-commit", "post-merge", "post-checkout", "prepare-commit-msg"}
 
 var requiredAttributes = []string{
 	"*.pkt binary",
