@@ -85,17 +85,20 @@ func TestInitCommandScaffoldsTopologiaDir(t *testing.T) {
 	}
 }
 
-func TestInitCommandRejectsNonRepository(t *testing.T) {
+func TestInitCommandAutoInitializesNonRepository(t *testing.T) {
 	dir := t.TempDir()
-	code, _, stderr := runCLI("init", dir)
-	if code != 1 {
-		t.Fatalf("exit code = %d, want 1", code)
+	code, stdout, stderr := runCLI("init", dir)
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0; stderr=%q", code, stderr)
 	}
-	if !strings.Contains(stderr, "not a git repository") && !strings.Contains(stderr, "no es un repositorio git") {
-		t.Fatalf("stderr = %q", stderr)
+	if !strings.Contains(stdout, "initialized new Git repository") {
+		t.Fatalf("stdout = %q, want git init notice", stdout)
 	}
-	if _, err := os.Stat(filepath.Join(dir, hooks.HookDir)); !os.IsNotExist(err) {
-		t.Fatalf("non-repository got hooks: %v", err)
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		t.Fatalf("missing .git directory: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, hooks.HookDir)); err != nil {
+		t.Fatalf("missing hooks directory: %v", err)
 	}
 }
 

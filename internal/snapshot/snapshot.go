@@ -191,3 +191,54 @@ func FindTopologies(root string) ([]string, error) {
 	sort.Strings(topologies)
 	return topologies, err
 }
+
+// FindSnapshots searches root/snapshot for base.snapshot.xml files and returns
+// sorted, canonical forward-slash relative paths.
+func FindSnapshots(root string) ([]string, error) {
+	if root == "" {
+		root = "."
+	}
+	snapRoot := filepath.Join(root, "snapshot")
+	info, err := os.Stat(snapRoot)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, nil
+	}
+	var snapshots []string
+	err = filepath.WalkDir(snapRoot, func(p string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if !d.IsDir() && d.Name() == "base.snapshot.xml" {
+			rel, relErr := filepath.Rel(root, p)
+			if relErr != nil {
+				snapshots = append(snapshots, filepath.ToSlash(filepath.Clean(p)))
+			} else {
+				snapshots = append(snapshots, filepath.ToSlash(filepath.Clean(rel)))
+			}
+		}
+		return nil
+	})
+	sort.Strings(snapshots)
+	return snapshots, err
+}
+
+// DefaultBinaryPath derives the conventional topologia/<project>.pkt output path
+// from a snapshot directory or base.snapshot.xml path.
+func DefaultBinaryPath(snapshotPath string) string {
+	cleaned := strings.ReplaceAll(snapshotPath, "\\", "/")
+	cleaned = strings.TrimSuffix(cleaned, "/")
+	if path.Base(cleaned) == "base.snapshot.xml" {
+		cleaned = path.Dir(cleaned)
+	}
+	stem := path.Base(cleaned)
+	if stem == "." || stem == "" || stem == "snapshot" {
+		stem = "topology"
+	}
+	return path.Join("topologia", stem+".pkt")
+}

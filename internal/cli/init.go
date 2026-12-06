@@ -24,12 +24,15 @@ func newInitCmd() *cobra.Command {
 			if len(args) == 1 {
 				dir = args[0]
 			}
-			result, err := hooks.Init(dir, "")
+			result, err := hooks.InitRepo(dir, "", true)
 			if err != nil {
 				return err
 			}
 			out := cmd.OutOrStdout()
 			displayRoot := ui.TruncatePath(filepath.ToSlash(result.Root), 48)
+			if result.GitInitialized {
+				ui.Success(out, "initialized new Git repository in %s", displayRoot)
+			}
 			ui.Success(out, "initialized %s", displayRoot)
 			fmt.Fprintf(out, "  hooks: %s (%s)\n", hooks.HookDir, strings.Join(result.HooksWritten, ", "))
 			fmt.Fprintf(out, "  binary: %s\n", result.Executable)

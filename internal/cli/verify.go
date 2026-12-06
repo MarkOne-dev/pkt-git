@@ -13,17 +13,26 @@ import (
 
 func newVerifyCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "verify <file.pkt>",
-		Short: "Verify the container round trip for a binary",
-		Args:  exactArgs(1),
+		Use:     "verify [file.pkt]",
+		Aliases: []string{"check"},
+		Short:   "Verify the container round trip for a binary",
+		Args:    maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			raw, err := os.ReadFile(args[0])
+			arg := ""
+			if len(args) == 1 {
+				arg = args[0]
+			}
+			target, err := resolveSingleTopology("verify", arg)
 			if err != nil {
-				return fmt.Errorf("verify: read %s: %w", args[0], err)
+				return err
+			}
+			raw, err := os.ReadFile(target)
+			if err != nil {
+				return fmt.Errorf("verify: read %s: %w", target, err)
 			}
 			result, err := codec.Verify(raw)
 			if err != nil {
-				return fmt.Errorf("verify: %s: %w; check the producing Packet Tracer version (tested: %s)", args[0], err, codec.SupportedVersion)
+				return fmt.Errorf("verify: %s: %w; check the producing Packet Tracer version (tested: %s)", target, err, codec.SupportedVersion)
 			}
 			out := cmd.OutOrStdout()
 			fmt.Fprintf(out, "binary size        : %d (%s)\n", result.BinarySize, ui.FormatBytes(int64(result.BinarySize)))

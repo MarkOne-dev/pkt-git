@@ -15,8 +15,9 @@ func newExportCmd() *cobra.Command {
 	var allFlag bool
 
 	cmd := &cobra.Command{
-		Use:   "export [project.pkt] [output_dir]",
-		Short: "Export a Packet Tracer binary to a textual snapshot",
+		Use:     "export [project.pkt] [output_dir]",
+		Aliases: []string{"unpack"},
+		Short:   "Export a Packet Tracer binary to a textual snapshot",
 		Args:  maxArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()

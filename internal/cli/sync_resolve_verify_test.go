@@ -29,11 +29,11 @@ func TestSyncCommand(t *testing.T) {
 }
 
 func TestSyncCommandUsage(t *testing.T) {
-	code, _, stderr := runCLI("sync")
+	code, _, stderr := runCLI("sync", "a", "b")
 	if code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
-	if !strings.Contains(stderr, "expected 1 argument") {
+	if !strings.Contains(stderr, "at most 1 argument") {
 		t.Fatalf("stderr = %q", stderr)
 	}
 }
@@ -123,11 +123,11 @@ func TestVerifyCommandFailure(t *testing.T) {
 }
 
 func TestVerifyCommandUsage(t *testing.T) {
-	code, _, stderr := runCLI("verify")
+	code, _, stderr := runCLI("verify", "a.pkt", "b.pkt")
 	if code != 2 {
 		t.Fatalf("exit code = %d, want 2", code)
 	}
-	if !strings.Contains(stderr, "expected 1 argument") {
+	if !strings.Contains(stderr, "at most 1 argument") {
 		t.Fatalf("stderr = %q", stderr)
 	}
 }

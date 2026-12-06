@@ -15,11 +15,19 @@ func newInspectCmd() *cobra.Command {
 	var typeFilter string
 
 	cmd := &cobra.Command{
-		Use:   "inspect <project.pkt>",
+		Use:   "inspect [project.pkt]",
 		Short: "Show a read-only topology summary for a binary",
-		Args:  exactArgs(1),
+		Args:  maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			result, err := snapshot.Inspect(args[0])
+			arg := ""
+			if len(args) == 1 {
+				arg = args[0]
+			}
+			target, err := resolveSingleTopology("inspect", arg)
+			if err != nil {
+				return err
+			}
+			result, err := snapshot.Inspect(target)
 			if err != nil {
 				return err
 			}
