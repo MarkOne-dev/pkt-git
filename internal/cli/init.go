@@ -20,7 +20,7 @@ func newInitCmd() *cobra.Command {
 		Short: "Wire pkt-git hooks into a Git repository",
 		Example: "  pkt init                  # initialize Git + hooks + topologia/ in current directory\n" +
 			"  pkt init ./campus-lab     # initialize a new or existing lab directory",
-		Args:  maxArgs(1),
+		Args: maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir := "."
 			if len(args) == 1 {

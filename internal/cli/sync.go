@@ -16,7 +16,7 @@ func newSyncCmd() *cobra.Command {
 		Short: "Refresh configs and metadata from a snapshot XML",
 		Example: "  pkt sync                  # auto-detect single snapshot\n" +
 			"  pkt sync snapshot/campus  # refresh configs/*.cfg and topology.json",
-		Args:  maxArgs(1),
+		Args: maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			arg := ""
 			if len(args) == 1 {

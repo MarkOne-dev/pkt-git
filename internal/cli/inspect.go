@@ -19,7 +19,7 @@ func newInspectCmd() *cobra.Command {
 		Short: "Show a read-only topology summary for a binary",
 		Example: "  pkt inspect                         # auto-detect single .pkt/.pka\n" +
 			"  pkt inspect topologia/campus.pkt --type Router",
-		Args:  maxArgs(1),
+		Args: maxArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			arg := ""
 			if len(args) == 1 {

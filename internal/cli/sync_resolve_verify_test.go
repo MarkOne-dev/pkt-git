@@ -52,7 +52,7 @@ func TestResolveWithoutMerge(t *testing.T) {
 	dir := initCLIRepo(t)
 	t.Chdir(dir)
 
-	code, _, stderr := runCLI("resolve", "--ours")
+	code, _, stderr := runCLI("--lang", "en", "resolve", "--ours")
 	if code != 1 {
 		t.Fatalf("exit code = %d, want 1", code)
 	}

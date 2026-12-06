@@ -171,7 +171,7 @@
     "other": "Check for broken links or duplicate port connections in base.snapshot.xml, then re-run 'pkt build'."
   },
   "ErrNoMerge": {
-    "other": "no merge is in progress; nothing to resolve"
+    "other": "no merge in progress; nothing to resolve"
   },
   "ErrNoMergeHint": {
     "other": "Run 'pkt status' to check repository state, or 'pkt resolve' only during an active Git merge conflict."

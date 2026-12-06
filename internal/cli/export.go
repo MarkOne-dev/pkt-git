@@ -21,7 +21,7 @@ func newExportCmd() *cobra.Command {
 		Example: "  pkt export                          # auto-detect single .pkt/.pka in repo\n" +
 			"  pkt export topologia/campus.pkt     # export to snapshot/campus\n" +
 			"  pkt export --all                    # export all topologies in repo",
-		Args:  maxArgs(2),
+		Args: maxArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 

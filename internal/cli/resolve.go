@@ -14,7 +14,7 @@ func newResolveCmd() *cobra.Command {
 		Example: "  pkt resolve               # list conflicted devices/links and line markers\n" +
 			"  pkt resolve --ours        # keep current branch topology and rebuild .pkt\n" +
 			"  pkt resolve --theirs      # accept incoming branch topology and rebuild .pkt",
-		Args:  exactArgs(0),
+		Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if ours && theirs {
 				return usagef("resolve: --ours and --theirs are mutually exclusive")

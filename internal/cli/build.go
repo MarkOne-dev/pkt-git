@@ -15,7 +15,7 @@ func newBuildCmd() *cobra.Command {
 		Example: "  pkt build                                         # auto-detect single snapshot -> topologia/<name>.pkt\n" +
 			"  pkt build snapshot/campus                         # rebuild topologia/campus.pkt\n" +
 			"  pkt build snapshot/campus/base.snapshot.xml out.pkt",
-		Args:    maxArgs(2),
+		Args: maxArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			snapPath, outPath, err := resolveBuildTargets(args)
 			if err != nil {

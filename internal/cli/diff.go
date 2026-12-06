@@ -24,7 +24,7 @@ func newDiffCmd() *cobra.Command {
 			"  pkt diff --topology       # show only added/removed devices and cables\n" +
 			"  pkt diff --configs        # show only IOS running-config changes\n" +
 			"  pkt diff main HEAD        # compare two Git branches/commits",
-		Args:  maxArgs(2),
+		Args: maxArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if topologyOnly && configsOnly {
 				return usagef("diff: --topology and --configs are mutually exclusive")
