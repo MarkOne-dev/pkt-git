@@ -9,16 +9,24 @@ import (
 
 func newBuildCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "build <snapshot.xml> <output.pkt>",
-		Short: "Build a Packet Tracer binary from a textual snapshot",
-		Args:  exactArgs(2),
+		Use:     "build [snapshot.xml|snapshot-dir] [output.pkt]",
+		Aliases: []string{"pack"},
+		Short:   "Build a Packet Tracer binary from a textual snapshot",
+		Example: "  pkt build                                         # auto-detect single snapshot -> topologia/<name>.pkt\n" +
+			"  pkt build snapshot/campus                         # rebuild topologia/campus.pkt\n" +
+			"  pkt build snapshot/campus/base.snapshot.xml out.pkt",
+		Args: maxArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			result, err := snapshot.Build(args[0], args[1])
+			snapPath, outPath, err := resolveBuildTargets(args)
+			if err != nil {
+				return err
+			}
+			result, err := snapshot.Build(snapPath, outPath)
 			if err != nil {
 				return err
 			}
 			out := cmd.OutOrStdout()
-			ui.Success(out, "built %s (%d bytes, %s)", args[1], result.Size, ui.FormatBytes(int64(result.Size)))
+			ui.Success(out, "built %s (%d bytes, %s)", outPath, result.Size, ui.FormatBytes(int64(result.Size)))
 			return nil
 		},
 	}

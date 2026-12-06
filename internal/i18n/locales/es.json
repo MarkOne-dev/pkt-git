@@ -160,5 +160,26 @@
   },
   "ErrHintPrefix": {
     "other": "Consejo: {{.Hint}}"
+  },
+  "ErrContainerTruncatedHint": {
+    "other": "Asegúrate de que Packet Tracer terminó de guardar el archivo .pkt/.pka, o ejecuta 'pkt build' para regenerarlo desde snapshot/."
+  },
+  "ErrInvalidXMLHint": {
+    "other": "Ejecuta 'pkt resolve' si hay un merge en curso, o revisa la sintaxis del XML antes de ejecutar 'pkt build'."
+  },
+  "ErrInvalidTopologyHint": {
+    "other": "Revisa si hay enlaces huérfanos o puertos duplicados en base.snapshot.xml y vuelve a ejecutar 'pkt build'."
+  },
+  "ErrNoMerge": {
+    "other": "no hay ningún merge en curso; no hay conflictos que resolver"
+  },
+  "ErrNoMergeHint": {
+    "other": "Ejecuta 'pkt status' para ver el estado del repositorio; usa 'pkt resolve' solo durante un conflicto de merge."
+  },
+  "ErrPermissionOrLock": {
+    "other": "no se puede acceder al archivo (permiso denegado o bloqueado por otro proceso)"
+  },
+  "ErrPermissionOrLockHint": {
+    "other": "Cierra Cisco Packet Tracer si el archivo .pkt está abierto actualmente y vuelve a intentar."
   }
 }

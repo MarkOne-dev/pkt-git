@@ -50,3 +50,22 @@ func newPostCheckoutCmd() *cobra.Command {
 		},
 	}
 }
+
+func newPrepareCommitMsgCmd() *cobra.Command {
+	return &cobra.Command{
+		Use:    "prepare-commit-msg <msg-file> [source] [sha]",
+		Short:  "Internal prepare-commit-msg hook entry point",
+		Hidden: true,
+		Args:   maxArgs(3),
+		RunE: func(_ *cobra.Command, args []string) error {
+			if len(args) == 0 {
+				return nil
+			}
+			source := ""
+			if len(args) >= 2 {
+				source = args[1]
+			}
+			return hooks.PrepareCommitMsg(".", args[0], source)
+		},
+	}
+}

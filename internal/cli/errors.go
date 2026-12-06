@@ -3,6 +3,7 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/MarkOne-dev/pkt-git/internal/codec"
@@ -221,14 +222,23 @@ func localizeCLIError(err error) (msg string, hint string) {
 	if errors.Is(err, hooks.ErrNotRepository) || strings.Contains(err.Error(), "not a git repository") {
 		return i18n.T("ErrNotGitRepository", nil), i18n.T("ErrNotGitRepositoryHint", nil)
 	}
+	if errors.Is(err, hooks.ErrNoMerge) {
+		return i18n.T("ErrNoMerge", nil), i18n.T("ErrNoMergeHint", nil)
+	}
 	if errors.Is(err, codec.ErrTruncated) {
-		return i18n.T("ErrContainerTruncated", nil), ""
+		return i18n.T("ErrContainerTruncated", nil), i18n.T("ErrContainerTruncatedHint", nil)
 	}
 	if errors.Is(err, codec.ErrLengthMismatch) {
-		return i18n.T("ErrLengthMismatch", nil), ""
+		return i18n.T("ErrLengthMismatch", nil), i18n.T("ErrContainerTruncatedHint", nil)
 	}
 	if errors.Is(err, codec.ErrInvalidXML) || strings.Contains(err.Error(), "invalid XML") {
-		return i18n.T("ErrInvalidXML", nil), ""
+		return i18n.T("ErrInvalidXML", nil), i18n.T("ErrInvalidXMLHint", nil)
+	}
+	if strings.Contains(err.Error(), "invalid topology") || strings.Contains(err.Error(), "missing device") || strings.Contains(err.Error(), "connected multiple times") {
+		return err.Error(), i18n.T("ErrInvalidTopologyHint", nil)
+	}
+	if os.IsPermission(err) {
+		return fmt.Sprintf("%s: %v", i18n.T("ErrPermissionOrLock", nil), err), i18n.T("ErrPermissionOrLockHint", nil)
 	}
 	if errors.Is(err, hooks.ErrRebuildFailed) {
 		return i18n.T("ErrRebuildFailed", nil), ""

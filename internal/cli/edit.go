@@ -14,6 +14,9 @@ func newEditCmd() *cobra.Command {
 		Long: "Device-scoped edits on a snapshot XML. The legacy order\n" +
 			"`pkt edit <xml> <command> ...` and the subcommand order\n" +
 			"`pkt edit <command> <xml> ...` are both accepted.",
+		Example: "  pkt edit show snapshot/campus/base.snapshot.xml R1\n" +
+			"  pkt edit setiface snapshot/campus/base.snapshot.xml R1 GigabitEthernet0/0 10.0.1.1 255.255.255.0\n" +
+			"  pkt edit insertafter snapshot/campus/base.snapshot.xml R1 \"hostname R1\" \"ip route 0.0.0.0 0.0.0.0 10.0.1.254\"",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) < 2 {
 				return usagef("edit: expected <xml> <command> ...")

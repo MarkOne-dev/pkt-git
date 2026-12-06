@@ -23,6 +23,12 @@ func New(dir string) *Repo {
 	return &Repo{Dir: dir}
 }
 
+// Init initializes a new Git repository in r.Dir.
+func (r *Repo) Init() error {
+	_, err := r.Run("init", "-q")
+	return err
+}
+
 // CommandError reports a failed Git command without hiding its stderr.
 type CommandError struct {
 	Args     []string
@@ -102,6 +108,12 @@ func (r *Repo) RevParse(rev string) (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(out), nil
+}
+
+// ShowFile returns the contents of repoRelPath at the given Git revision.
+func (r *Repo) ShowFile(rev, repoRelPath string) ([]byte, error) {
+	spec := fmt.Sprintf("%s:%s", rev, repoRelPath)
+	return r.RunBytes("show", spec)
 }
 
 // Toplevel returns the repository root.

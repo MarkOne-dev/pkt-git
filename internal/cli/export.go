@@ -15,9 +15,13 @@ func newExportCmd() *cobra.Command {
 	var allFlag bool
 
 	cmd := &cobra.Command{
-		Use:   "export [project.pkt] [output_dir]",
-		Short: "Export a Packet Tracer binary to a textual snapshot",
-		Args:  maxArgs(2),
+		Use:     "export [project.pkt] [output_dir]",
+		Aliases: []string{"unpack"},
+		Short:   "Export a Packet Tracer binary to a textual snapshot",
+		Example: "  pkt export                          # auto-detect single .pkt/.pka in repo\n" +
+			"  pkt export topologia/campus.pkt     # export to snapshot/campus\n" +
+			"  pkt export --all                    # export all topologies in repo",
+		Args: maxArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
 
