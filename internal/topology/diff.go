@@ -288,6 +288,8 @@ func extractConfigHighlights(removed, added []string) []string {
 				tags["wireless"] = true
 			case strings.HasPrefix(line, "module "):
 				tags["hardware"] = true
+			case strings.HasPrefix(line, "iot "):
+				tags["iot"] = true
 			case strings.HasPrefix(line, "interface "):
 				tags["interfaces"] = true
 			case strings.Contains(line, "vlan"):
@@ -376,5 +378,6 @@ func deviceDiffLines(d Device) []string {
 	}
 	lines = append(lines, wirelessDiffLines(d.WirelessConfig)...)
 	lines = append(lines, moduleDiffLines(d.Modules)...)
+	lines = append(lines, iotDiffLines(d.IoTConfig)...)
 	return lines
 }
