@@ -30,15 +30,16 @@ type Link struct {
 
 // Device is a topology device and its CLI configuration.
 type Device struct {
-	Name           string          `json:"name"`
-	Type           string          `json:"type"`
-	Model          string          `json:"model"`
-	Ref            string          `json:"ref"`
-	RunningConfig  []string        `json:"-"`
-	StartupConfig  []string        `json:"-"`
-	HostConfig     *HostConfig     `json:"-"`
-	ServerServices *ServerServices `json:"-"`
-	WirelessConfig *WirelessConfig `json:"-"`
+	Name           string           `json:"name"`
+	Type           string           `json:"type"`
+	Model          string           `json:"model"`
+	Ref            string           `json:"ref"`
+	Modules        []HardwareModule `json:"-"`
+	RunningConfig  []string         `json:"-"`
+	StartupConfig  []string         `json:"-"`
+	HostConfig     *HostConfig      `json:"-"`
+	ServerServices *ServerServices  `json:"-"`
+	WirelessConfig *WirelessConfig  `json:"-"`
 }
 
 // Document is the parsed topology in document order.
@@ -96,6 +97,7 @@ type xmlModule struct {
 }
 
 type xmlSlot struct {
+	Type    string      `xml:"TYPE"`
 	Modules []xmlModule `xml:"MODULE"`
 }
 
@@ -257,6 +259,7 @@ func Parse(data []byte) (*Document, error) {
 			Type:          strings.TrimSpace(engine.Type.Text),
 			Model:         engine.Type.Model,
 			Ref:           strings.TrimSpace(engine.SaveRefID),
+			Modules:       extractHardwareModules(engine.Modules),
 			RunningConfig: configLines(engine.RunningConfig),
 			StartupConfig: configLines(engine.StartupConfig),
 		}

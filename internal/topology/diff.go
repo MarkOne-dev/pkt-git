@@ -286,6 +286,8 @@ func extractConfigHighlights(removed, added []string) []string {
 				tags["services"] = true
 			case strings.HasPrefix(line, "wireless "):
 				tags["wireless"] = true
+			case strings.HasPrefix(line, "module "):
+				tags["hardware"] = true
 			case strings.HasPrefix(line, "interface "):
 				tags["interfaces"] = true
 			case strings.Contains(line, "vlan"):
@@ -309,10 +311,12 @@ func extractConfigHighlights(removed, added []string) []string {
 }
 
 func deviceDiffLines(d Device) []string {
-	if len(d.RunningConfig) > 0 {
-		return d.RunningConfig
-	}
 	var lines []string
+	if len(d.RunningConfig) > 0 {
+		lines = append(lines, d.RunningConfig...)
+		lines = append(lines, moduleDiffLines(d.Modules)...)
+		return lines
+	}
 	if d.HostConfig != nil {
 		if d.HostConfig.Gateway != "" {
 			lines = append(lines, "ip default-gateway "+d.HostConfig.Gateway)
@@ -371,5 +375,6 @@ func deviceDiffLines(d Device) []string {
 		}
 	}
 	lines = append(lines, wirelessDiffLines(d.WirelessConfig)...)
+	lines = append(lines, moduleDiffLines(d.Modules)...)
 	return lines
 }
