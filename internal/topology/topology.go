@@ -40,6 +40,7 @@ type Device struct {
 	HostConfig     *HostConfig      `json:"-"`
 	ServerServices *ServerServices  `json:"-"`
 	WirelessConfig *WirelessConfig  `json:"-"`
+	IoTConfig      *IoTConfig       `json:"-"`
 }
 
 // Document is the parsed topology in document order.
@@ -87,6 +88,9 @@ type xmlEngine struct {
 	EmailServer    *xmlEmailBlock     `xml:"EMAIL_SERVER"`
 	WirelessServer *xmlWirelessServer `xml:"WIRELESS_SERVER"`
 	WirelessClient *xmlWirelessClient `xml:"WIRELESS_CLIENT"`
+	Programming    *xmlProgramming    `xml:"PROGRAMMING"`
+	IoTProperties  *xmlIoTProperties  `xml:"IoTProperties"`
+	IOEClient      *xmlIOEClient      `xml:"IOE_CLIENT"`
 }
 
 type xmlModule struct {
@@ -144,6 +148,37 @@ type xmlWirelessClient struct {
 	CurrentProfile struct {
 		Profile xmlWirelessProfile `xml:"WIRELESS_PROFILE"`
 	} `xml:"CURRENT_PROFILE"`
+}
+
+type xmlProgramming struct {
+	Projects struct {
+		Project []struct {
+			Files struct {
+				File []struct {
+					Name     string `xml:"NAME"`
+					Language string `xml:"LANGUAGE"`
+					Content  string `xml:"CONTENT"`
+				} `xml:"FILE"`
+			} `xml:"FILES"`
+		} `xml:"PROJECT"`
+	} `xml:"PROJECTS"`
+	Scripts struct {
+		Script []struct {
+			Name     string `xml:"NAME"`
+			Language string `xml:"LANGUAGE"`
+			Content  string `xml:"CONTENT"`
+		} `xml:"SCRIPT"`
+	} `xml:"SCRIPTS"`
+}
+
+type xmlIoTProperties struct {
+	ServerRegistration struct {
+		ServerIP string `xml:"ServerIP"`
+	} `xml:"ServerRegistration"`
+}
+
+type xmlIOEClient struct {
+	ServerIP string `xml:"SERVER_IP"`
 }
 
 type xmlDNSClient struct {
@@ -273,6 +308,7 @@ func Parse(data []byte) (*Document, error) {
 			dev.ServerServices = extractServerServices(dev, engine)
 		}
 		dev.WirelessConfig = extractWirelessConfig(dev, engine)
+		dev.IoTConfig = extractIoTConfig(dev, engine)
 		doc.Devices = append(doc.Devices, dev)
 		if id := refID(dev.Ref); id != "" {
 			byRef[id] = dev.Name

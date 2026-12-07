@@ -16,6 +16,8 @@ type SyncResult struct {
 	HostCount     int
 	ServiceCount  int
 	WirelessCount int
+	IoTCount      int
+	ScriptCount   int
 	DeviceCount   int
 	LinkCount     int
 	// Files lists regenerated paths relative to the project directory, using
@@ -54,6 +56,8 @@ func Sync(snapshotPath string) (SyncResult, error) {
 		HostCount:     len(files.hosts),
 		ServiceCount:  len(files.services),
 		WirelessCount: len(files.wireless),
+		IoTCount:      len(files.iot),
+		ScriptCount:   len(files.scripts),
 		DeviceCount:   files.devices,
 		LinkCount:     files.links,
 		Files:         generated,

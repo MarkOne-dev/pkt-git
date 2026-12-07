@@ -22,10 +22,12 @@ type ExportResult struct {
 	HostCount     int
 	ServiceCount  int
 	WirelessCount int
+	IoTCount      int
+	ScriptCount   int
 	DeviceCount   int
 	LinkCount     int
 	// Files lists generated paths relative to the output directory, using
-	// forward slashes. Removed lists stale config/host/service/wireless files that were deleted.
+	// forward slashes. Removed lists stale config/host/service/wireless/iot files that were deleted.
 	Files   []string
 	Removed []string
 }
@@ -36,6 +38,8 @@ type exportFiles struct {
 	hosts    map[string][]byte
 	services map[string][]byte
 	wireless map[string][]byte
+	iot      map[string][]byte
+	scripts  map[string][]byte
 	metadata []byte
 	devices  int
 	links    int
@@ -84,6 +88,8 @@ func Export(pktPath, outputDir string) (ExportResult, error) {
 		HostCount:     len(files.hosts),
 		ServiceCount:  len(files.services),
 		WirelessCount: len(files.wireless),
+		IoTCount:      len(files.iot),
+		ScriptCount:   len(files.scripts),
 		DeviceCount:   files.devices,
 		LinkCount:     files.links,
 		Files:         generated,
@@ -112,6 +118,8 @@ func prepareSnapshot(sourceFile string, xmlData []byte) (exportFiles, error) {
 	hosts := make(map[string][]byte)
 	services := make(map[string][]byte)
 	wireless := make(map[string][]byte)
+	iot := make(map[string][]byte)
+	scripts := make(map[string][]byte)
 	for _, device := range doc.Devices {
 		if len(device.RunningConfig) > 0 {
 			configs[topology.ConfigFileName(device)] = []byte(strings.Join(device.RunningConfig, "\n") + "\n")
@@ -137,6 +145,18 @@ func prepareSnapshot(sourceFile string, xmlData []byte) (exportFiles, error) {
 			}
 			wireless[topology.WirelessFileName(device)] = wJSON
 		}
+		if device.IoTConfig != nil {
+			iotJSON, err := device.IoTConfig.JSON()
+			if err != nil {
+				return exportFiles{}, err
+			}
+			iot[topology.IoTFileName(device)] = iotJSON
+			for _, sc := range device.IoTConfig.Scripts {
+				if sc.Content != "" {
+					scripts[topology.ScriptFileName(device, sc.Name)] = []byte(sc.Content)
+				}
+			}
+		}
 	}
 
 	metadata, err := topology.CatalogFor(sourceFile, doc).JSON()
@@ -150,6 +170,8 @@ func prepareSnapshot(sourceFile string, xmlData []byte) (exportFiles, error) {
 		hosts:    hosts,
 		services: services,
 		wireless: wireless,
+		iot:      iot,
+		scripts:  scripts,
 		metadata: metadata,
 		devices:  len(doc.Devices),
 		links:    len(doc.Links),
@@ -167,6 +189,8 @@ func writeDerivedSnapshotFiles(projectDir string, files exportFiles) (generated 
 		{dirName: "hosts", ext: ".json", items: files.hosts, always: false},
 		{dirName: "services", ext: ".json", items: files.services, always: false},
 		{dirName: "wireless", ext: ".json", items: files.wireless, always: false},
+		{dirName: "iot", ext: ".json", items: files.iot, always: false},
+		{dirName: "scripts", ext: "", items: files.scripts, always: false},
 	}
 
 	for _, sec := range sections {
