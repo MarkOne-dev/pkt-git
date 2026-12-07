@@ -169,7 +169,9 @@ func Diff(before, after *Document) DiffReport {
 		if !ok {
 			continue
 		}
-		removed, added := diffLines(prev.RunningConfig, d.RunningConfig)
+		beforeLines := deviceDiffLines(prev)
+		afterLines := deviceDiffLines(d)
+		removed, added := diffLines(beforeLines, afterLines)
 		if len(removed) == 0 && len(added) == 0 {
 			continue
 		}
@@ -272,10 +274,22 @@ func extractConfigHighlights(removed, added []string) []string {
 		for _, raw := range lines {
 			line := strings.ToLower(strings.TrimSpace(raw))
 			switch {
-			case strings.HasPrefix(line, "ip address "):
-				tags["IP addressing"] = true
 			case strings.HasPrefix(line, "ip route ") || strings.HasPrefix(line, "router "):
 				tags["routing"] = true
+			case strings.HasPrefix(line, "ip address ") || strings.HasPrefix(line, "ip "):
+				tags["IP addressing"] = true
+			case strings.HasPrefix(line, "dhcp"):
+				tags["DHCP"] = true
+			case strings.HasPrefix(line, "dns"):
+				tags["DNS"] = true
+			case strings.HasPrefix(line, "service "):
+				tags["services"] = true
+			case strings.HasPrefix(line, "wireless "):
+				tags["wireless"] = true
+			case strings.HasPrefix(line, "module "):
+				tags["hardware"] = true
+			case strings.HasPrefix(line, "iot "):
+				tags["iot"] = true
 			case strings.HasPrefix(line, "interface "):
 				tags["interfaces"] = true
 			case strings.Contains(line, "vlan"):
@@ -296,4 +310,74 @@ func extractConfigHighlights(removed, added []string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+func deviceDiffLines(d Device) []string {
+	var lines []string
+	if len(d.RunningConfig) > 0 {
+		lines = append(lines, d.RunningConfig...)
+		lines = append(lines, moduleDiffLines(d.Modules)...)
+		return lines
+	}
+	if d.HostConfig != nil {
+		if d.HostConfig.Gateway != "" {
+			lines = append(lines, "ip default-gateway "+d.HostConfig.Gateway)
+		}
+		if d.HostConfig.DNSServer != "" {
+			lines = append(lines, "dns server "+d.HostConfig.DNSServer)
+		}
+		for i, p := range d.HostConfig.Ports {
+			prefix := fmt.Sprintf("port[%d] ", i)
+			if p.DHCPEnabled {
+				lines = append(lines, prefix+"dhcp enabled")
+			} else if p.IP != "" {
+				lines = append(lines, fmt.Sprintf("%sip %s %s", prefix, p.IP, p.Subnet))
+			}
+			if p.Gateway != "" {
+				lines = append(lines, prefix+"gateway "+p.Gateway)
+			}
+			if p.DNS != "" {
+				lines = append(lines, prefix+"dns "+p.DNS)
+			}
+		}
+	}
+	if d.ServerServices != nil {
+		s := d.ServerServices
+		if s.HTTP.Enabled || s.HTTP.HTTPSEnabled {
+			lines = append(lines, fmt.Sprintf("service http=%t https=%t", s.HTTP.Enabled, s.HTTP.HTTPSEnabled))
+		}
+		if s.DNS.Enabled || len(s.DNS.Records) > 0 {
+			lines = append(lines, fmt.Sprintf("dns service=%t", s.DNS.Enabled))
+			for _, r := range s.DNS.Records {
+				lines = append(lines, fmt.Sprintf("dns record %s %s -> %s", r.Type, r.Name, r.IPAddress))
+			}
+		}
+		for _, dp := range s.DHCP.Ports {
+			if dp.Enabled || len(dp.Pools) > 0 {
+				lines = append(lines, fmt.Sprintf("dhcp port %s enabled=%t", dp.PortName, dp.Enabled))
+				for _, pool := range dp.Pools {
+					lines = append(lines, fmt.Sprintf("dhcp pool %s %s/%s gw=%s dns=%s", pool.Name, pool.Network, pool.Mask, pool.DefaultRouter, pool.DNSServer))
+				}
+			}
+		}
+		if s.FTP.Enabled {
+			lines = append(lines, fmt.Sprintf("service ftp=true accounts=%d", len(s.FTP.Accounts)))
+		}
+		if s.Email.SMTPEnabled || s.Email.POP3Enabled {
+			lines = append(lines, fmt.Sprintf("service email domain=%s smtp=%t pop3=%t users=%d", s.Email.Domain, s.Email.SMTPEnabled, s.Email.POP3Enabled, len(s.Email.Users)))
+		}
+		if s.NTPEnabled {
+			lines = append(lines, "service ntp=true")
+		}
+		if s.SyslogEnabled {
+			lines = append(lines, "service syslog=true")
+		}
+		if s.ACSEnabled {
+			lines = append(lines, "service acs=true")
+		}
+	}
+	lines = append(lines, wirelessDiffLines(d.WirelessConfig)...)
+	lines = append(lines, moduleDiffLines(d.Modules)...)
+	lines = append(lines, iotDiffLines(d.IoTConfig)...)
+	return lines
 }
