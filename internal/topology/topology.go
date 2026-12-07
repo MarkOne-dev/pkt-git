@@ -38,6 +38,7 @@ type Device struct {
 	StartupConfig  []string        `json:"-"`
 	HostConfig     *HostConfig     `json:"-"`
 	ServerServices *ServerServices `json:"-"`
+	WirelessConfig *WirelessConfig `json:"-"`
 }
 
 // Document is the parsed topology in document order.
@@ -66,23 +67,25 @@ type xmlDevice struct {
 }
 
 type xmlEngine struct {
-	Type          xmlType        `xml:"TYPE"`
-	Name          string         `xml:"NAME"`
-	SaveRefID     string         `xml:"SAVE_REF_ID"`
-	RunningConfig *xmlConfig     `xml:"RUNNINGCONFIG"`
-	StartupConfig *xmlConfig     `xml:"STARTUPCONFIG"`
-	Modules       []xmlModule    `xml:"MODULE"`
-	Gateway       string         `xml:"GATEWAY"`
-	DNSClient     *xmlDNSClient  `xml:"DNS_CLIENT"`
-	HTTPServer    *xmlEnabled    `xml:"HTTP_SERVER"`
-	HTTPSServer   *xmlHTTPS      `xml:"HTTPS_SERVER"`
-	DNSServer     *xmlDNSServer  `xml:"DNS_SERVER"`
-	DHCPServers   *xmlDHCPTop    `xml:"DHCP_SERVERS"`
-	FTPServer     *xmlFTPServer  `xml:"FTP_SERVER"`
-	NTPServer     *xmlEnabled    `xml:"NTP_SERVER"`
-	SyslogServer  *xmlEnabled    `xml:"SYSLOG_SERVER"`
-	ACSServer     *xmlEnabled    `xml:"ACS_SERVER"`
-	EmailServer   *xmlEmailBlock `xml:"EMAIL_SERVER"`
+	Type           xmlType            `xml:"TYPE"`
+	Name           string             `xml:"NAME"`
+	SaveRefID      string             `xml:"SAVE_REF_ID"`
+	RunningConfig  *xmlConfig         `xml:"RUNNINGCONFIG"`
+	StartupConfig  *xmlConfig         `xml:"STARTUPCONFIG"`
+	Modules        []xmlModule        `xml:"MODULE"`
+	Gateway        string             `xml:"GATEWAY"`
+	DNSClient      *xmlDNSClient      `xml:"DNS_CLIENT"`
+	HTTPServer     *xmlEnabled        `xml:"HTTP_SERVER"`
+	HTTPSServer    *xmlHTTPS          `xml:"HTTPS_SERVER"`
+	DNSServer      *xmlDNSServer      `xml:"DNS_SERVER"`
+	DHCPServers    *xmlDHCPTop        `xml:"DHCP_SERVERS"`
+	FTPServer      *xmlFTPServer      `xml:"FTP_SERVER"`
+	NTPServer      *xmlEnabled        `xml:"NTP_SERVER"`
+	SyslogServer   *xmlEnabled        `xml:"SYSLOG_SERVER"`
+	ACSServer      *xmlEnabled        `xml:"ACS_SERVER"`
+	EmailServer    *xmlEmailBlock     `xml:"EMAIL_SERVER"`
+	WirelessServer *xmlWirelessServer `xml:"WIRELESS_SERVER"`
+	WirelessClient *xmlWirelessClient `xml:"WIRELESS_CLIENT"`
 }
 
 type xmlModule struct {
@@ -106,6 +109,39 @@ type xmlPort struct {
 	DHCPEnabled    string `xml:"PORT_DHCP_ENABLE"`
 	IPv6Enabled    string `xml:"IPV6_ENABLED"`
 	IPv6Autoconfig string `xml:"IPV6_ADDRESS_AUTOCONFIG"`
+	Channel        string `xml:"CHANNEL"`
+	Channel5GHz    string `xml:"CHANNEL5GHZ"`
+	CoverageRange  string `xml:"COVERAGERANGE"`
+}
+
+type xmlWirelessCommon struct {
+	NetworkMode       string `xml:"NETWORK_MODE"`
+	SSID              string `xml:"SSID"`
+	EncryptType       string `xml:"ENCRYPT_TYPE"`
+	AuthenType        string `xml:"AUTHEN_TYPE"`
+	RadioBand         string `xml:"RADIO_BAND"`
+	StandardChannel   string `xml:"STANDARD_CHANNEL"`
+	StandardChannel5G string `xml:"STANDARD_CHANNEL5G"`
+}
+
+type xmlWirelessServer struct {
+	Common xmlWirelessCommon `xml:"WIRELESS_COMMON"`
+}
+
+type xmlWirelessProfile struct {
+	SSID        string `xml:"SSID"`
+	RadioBand   string `xml:"RADIO_BAND"`
+	AuthenType  string `xml:"AUTHEN_TYPE"`
+	EncryptType string `xml:"ENCRYPT_TYPE"`
+	Channel     string `xml:"CHANNEL"`
+	VLAN        string `xml:"VLAN"`
+}
+
+type xmlWirelessClient struct {
+	Common         xmlWirelessCommon `xml:"WIRELESS_COMMON"`
+	CurrentProfile struct {
+		Profile xmlWirelessProfile `xml:"WIRELESS_PROFILE"`
+	} `xml:"CURRENT_PROFILE"`
 }
 
 type xmlDNSClient struct {
@@ -233,6 +269,7 @@ func Parse(data []byte) (*Document, error) {
 		if isServerDeviceType(dev.Type) {
 			dev.ServerServices = extractServerServices(dev, engine)
 		}
+		dev.WirelessConfig = extractWirelessConfig(dev, engine)
 		doc.Devices = append(doc.Devices, dev)
 		if id := refID(dev.Ref); id != "" {
 			byRef[id] = dev.Name

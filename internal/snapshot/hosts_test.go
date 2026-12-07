@@ -23,11 +23,17 @@ func TestExportRealSpecimenGeneratesHostsAndServices(t *testing.T) {
 	if res.ServiceCount == 0 {
 		t.Fatalf("ServiceCount = 0, want > 0 for real specimen")
 	}
+	if res.WirelessCount == 0 {
+		t.Fatalf("WirelessCount = 0, want > 0 for real specimen")
+	}
 
 	if _, err := os.Stat(filepath.Join(outDir, "hosts", "PC_VENTAS1.json")); err != nil {
 		t.Fatalf("missing host JSON for PC_VENTAS1: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(outDir, "services", "DNS_ISP.json")); err != nil {
 		t.Fatalf("missing service JSON for DNS ISP: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(outDir, "wireless", "AP1_LIMA.json")); err != nil {
+		t.Fatalf("missing wireless JSON for AP1_LIMA: %v", err)
 	}
 }

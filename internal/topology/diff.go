@@ -284,6 +284,8 @@ func extractConfigHighlights(removed, added []string) []string {
 				tags["DNS"] = true
 			case strings.HasPrefix(line, "service "):
 				tags["services"] = true
+			case strings.HasPrefix(line, "wireless "):
+				tags["wireless"] = true
 			case strings.HasPrefix(line, "interface "):
 				tags["interfaces"] = true
 			case strings.Contains(line, "vlan"):
@@ -368,5 +370,6 @@ func deviceDiffLines(d Device) []string {
 			lines = append(lines, "service acs=true")
 		}
 	}
+	lines = append(lines, wirelessDiffLines(d.WirelessConfig)...)
 	return lines
 }

@@ -11,12 +11,13 @@ import (
 
 // SyncResult summarizes a completed derived-file refresh.
 type SyncResult struct {
-	XMLSize      int
-	ConfigCount  int
-	HostCount    int
-	ServiceCount int
-	DeviceCount  int
-	LinkCount    int
+	XMLSize       int
+	ConfigCount   int
+	HostCount     int
+	ServiceCount  int
+	WirelessCount int
+	DeviceCount   int
+	LinkCount     int
 	// Files lists regenerated paths relative to the project directory, using
 	// forward slashes. Removed lists stale generated files that were deleted.
 	Files   []string
@@ -48,14 +49,15 @@ func Sync(snapshotPath string) (SyncResult, error) {
 	}
 
 	return SyncResult{
-		XMLSize:      len(xmlData),
-		ConfigCount:  len(files.configs),
-		HostCount:    len(files.hosts),
-		ServiceCount: len(files.services),
-		DeviceCount:  files.devices,
-		LinkCount:    files.links,
-		Files:        generated,
-		Removed:      removed,
+		XMLSize:       len(xmlData),
+		ConfigCount:   len(files.configs),
+		HostCount:     len(files.hosts),
+		ServiceCount:  len(files.services),
+		WirelessCount: len(files.wireless),
+		DeviceCount:   files.devices,
+		LinkCount:     files.links,
+		Files:         generated,
+		Removed:       removed,
 	}, nil
 }
 
