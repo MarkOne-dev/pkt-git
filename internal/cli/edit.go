@@ -31,6 +31,10 @@ func newEditCmd() *cobra.Command {
 				return runEditChgline(cmd, xmlPath, rest)
 			case "insertafter":
 				return runEditInsertAfter(cmd, xmlPath, rest)
+			case "sethostip":
+				return runEditSetHostIP(cmd, xmlPath, rest)
+			case "sethostdhcp":
+				return runEditSetHostDHCP(cmd, xmlPath, rest)
 			default:
 				return usagef("edit: unknown command %q", command)
 			}
@@ -70,6 +74,22 @@ func newEditCmd() *cobra.Command {
 				return runEditInsertAfter(cmd, args[0], args[1:])
 			},
 		},
+		&cobra.Command{
+			Use:   "sethostip <xml> <DEVICE> <ip> <mask> [gateway] [dns]",
+			Short: "Set static IPv4 settings on a PC, Laptop, or Server",
+			Args:  rangeArgs(4, 6),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				return runEditSetHostIP(cmd, args[0], args[1:])
+			},
+		},
+		&cobra.Command{
+			Use:   "sethostdhcp <xml> <DEVICE>",
+			Short: "Enable DHCP on a PC, Laptop, or Server",
+			Args:  exactArgs(2),
+			RunE: func(cmd *cobra.Command, args []string) error {
+				return runEditSetHostDHCP(cmd, args[0], args[1:])
+			},
+		},
 	)
 	return cmd
 }
@@ -86,6 +106,35 @@ func runEditSetiface(cmd *cobra.Command, xmlPath string, args []string) error {
 		return err
 	}
 	if err := editor.SetInterface(xmlPath, args[0], args[1], args[2:]); err != nil {
+		return err
+	}
+	ui.Success(cmd.OutOrStdout(), "updated %s", xmlPath)
+	return nil
+}
+
+func runEditSetHostIP(cmd *cobra.Command, xmlPath string, args []string) error {
+	if err := rangeArgs(3, 5)(cmd, args); err != nil {
+		return err
+	}
+	gateway, dns := "", ""
+	if len(args) >= 4 {
+		gateway = args[3]
+	}
+	if len(args) >= 5 {
+		dns = args[4]
+	}
+	if err := editor.SetHostIP(xmlPath, args[0], args[1], args[2], gateway, dns); err != nil {
+		return err
+	}
+	ui.Success(cmd.OutOrStdout(), "updated %s", xmlPath)
+	return nil
+}
+
+func runEditSetHostDHCP(cmd *cobra.Command, xmlPath string, args []string) error {
+	if err := exactArgs(1)(cmd, args); err != nil {
+		return err
+	}
+	if err := editor.SetHostDHCP(xmlPath, args[0]); err != nil {
 		return err
 	}
 	ui.Success(cmd.OutOrStdout(), "updated %s", xmlPath)
