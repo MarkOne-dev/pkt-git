@@ -35,3 +35,12 @@ func maxArgs(n int) cobra.PositionalArgs {
 		return nil
 	}
 }
+
+func rangeArgs(min, max int) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		if len(args) < min || len(args) > max {
+			return usagef("%s: expected between %d and %d argument(s), got %d", cmd.CommandPath(), min, max, len(args))
+		}
+		return nil
+	}
+}
