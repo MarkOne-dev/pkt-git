@@ -17,14 +17,15 @@ import (
 
 // ExportResult summarizes a completed export.
 type ExportResult struct {
-	XMLSize      int
-	ConfigCount  int
-	HostCount    int
-	ServiceCount int
-	DeviceCount  int
-	LinkCount    int
+	XMLSize       int
+	ConfigCount   int
+	HostCount     int
+	ServiceCount  int
+	WirelessCount int
+	DeviceCount   int
+	LinkCount     int
 	// Files lists generated paths relative to the output directory, using
-	// forward slashes. Removed lists stale config/host/service files that were deleted.
+	// forward slashes. Removed lists stale config/host/service/wireless files that were deleted.
 	Files   []string
 	Removed []string
 }
@@ -34,6 +35,7 @@ type exportFiles struct {
 	configs  map[string][]byte
 	hosts    map[string][]byte
 	services map[string][]byte
+	wireless map[string][]byte
 	metadata []byte
 	devices  int
 	links    int
@@ -77,14 +79,15 @@ func Export(pktPath, outputDir string) (ExportResult, error) {
 	}
 
 	return ExportResult{
-		XMLSize:      len(files.xml),
-		ConfigCount:  len(files.configs),
-		HostCount:    len(files.hosts),
-		ServiceCount: len(files.services),
-		DeviceCount:  files.devices,
-		LinkCount:    files.links,
-		Files:        generated,
-		Removed:      removed,
+		XMLSize:       len(files.xml),
+		ConfigCount:   len(files.configs),
+		HostCount:     len(files.hosts),
+		ServiceCount:  len(files.services),
+		WirelessCount: len(files.wireless),
+		DeviceCount:   files.devices,
+		LinkCount:     files.links,
+		Files:         generated,
+		Removed:       removed,
 	}, nil
 }
 
@@ -108,6 +111,7 @@ func prepareSnapshot(sourceFile string, xmlData []byte) (exportFiles, error) {
 	configs := make(map[string][]byte)
 	hosts := make(map[string][]byte)
 	services := make(map[string][]byte)
+	wireless := make(map[string][]byte)
 	for _, device := range doc.Devices {
 		if len(device.RunningConfig) > 0 {
 			configs[topology.ConfigFileName(device)] = []byte(strings.Join(device.RunningConfig, "\n") + "\n")
@@ -126,6 +130,13 @@ func prepareSnapshot(sourceFile string, xmlData []byte) (exportFiles, error) {
 			}
 			services[topology.ServiceFileName(device)] = svcJSON
 		}
+		if device.WirelessConfig != nil {
+			wJSON, err := device.WirelessConfig.JSON()
+			if err != nil {
+				return exportFiles{}, err
+			}
+			wireless[topology.WirelessFileName(device)] = wJSON
+		}
 	}
 
 	metadata, err := topology.CatalogFor(sourceFile, doc).JSON()
@@ -138,6 +149,7 @@ func prepareSnapshot(sourceFile string, xmlData []byte) (exportFiles, error) {
 		configs:  configs,
 		hosts:    hosts,
 		services: services,
+		wireless: wireless,
 		metadata: metadata,
 		devices:  len(doc.Devices),
 		links:    len(doc.Links),
@@ -154,6 +166,7 @@ func writeDerivedSnapshotFiles(projectDir string, files exportFiles) (generated 
 		{dirName: "configs", ext: ".cfg", items: files.configs, always: true},
 		{dirName: "hosts", ext: ".json", items: files.hosts, always: false},
 		{dirName: "services", ext: ".json", items: files.services, always: false},
+		{dirName: "wireless", ext: ".json", items: files.wireless, always: false},
 	}
 
 	for _, sec := range sections {
