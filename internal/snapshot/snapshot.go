@@ -17,12 +17,14 @@ import (
 
 // ExportResult summarizes a completed export.
 type ExportResult struct {
-	XMLSize     int
-	ConfigCount int
-	DeviceCount int
-	LinkCount   int
+	XMLSize      int
+	ConfigCount  int
+	HostCount    int
+	ServiceCount int
+	DeviceCount  int
+	LinkCount    int
 	// Files lists generated paths relative to the output directory, using
-	// forward slashes. Removed lists stale config files that were deleted.
+	// forward slashes. Removed lists stale config/host/service files that were deleted.
 	Files   []string
 	Removed []string
 }
@@ -30,6 +32,8 @@ type ExportResult struct {
 type exportFiles struct {
 	xml      []byte
 	configs  map[string][]byte
+	hosts    map[string][]byte
+	services map[string][]byte
 	metadata []byte
 	devices  int
 	links    int
@@ -52,55 +56,35 @@ func Export(pktPath, outputDir string) (ExportResult, error) {
 	if err := os.MkdirAll(outputDir, 0o755); err != nil {
 		return ExportResult{}, fmt.Errorf("snapshot: create %s: %w", outputDir, err)
 	}
-	configDir := filepath.Join(outputDir, "configs")
-	metadataDir := filepath.Join(outputDir, "metadata")
-	if err := os.MkdirAll(configDir, 0o755); err != nil {
-		return ExportResult{}, fmt.Errorf("snapshot: create %s: %w", configDir, err)
-	}
-	if err := os.MkdirAll(metadataDir, 0o755); err != nil {
-		return ExportResult{}, fmt.Errorf("snapshot: create %s: %w", metadataDir, err)
-	}
-
 	if err := fsx.WriteFileAtomic(filepath.Join(outputDir, "base.snapshot.xml"), files.xml, 0o644); err != nil {
 		return ExportResult{}, err
 	}
 
-	names := make([]string, 0, len(files.configs))
-	for name := range files.configs {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		if err := fsx.WriteFileAtomic(filepath.Join(configDir, name), files.configs[name], 0o644); err != nil {
-			return ExportResult{}, err
-		}
-	}
-
-	removed, err := pruneConfigs(configDir, files.configs)
+	derived, removed, err := writeDerivedSnapshotFiles(outputDir, files)
 	if err != nil {
 		return ExportResult{}, err
 	}
-	if err := fsx.WriteFileAtomic(filepath.Join(metadataDir, "topology.json"), files.metadata, 0o644); err != nil {
-		return ExportResult{}, err
-	}
 
-	generated := make([]string, 0, 2+len(names)+len(removed))
+	generated := make([]string, 0, 1+len(derived)+len(removed))
 	generated = append(generated, "base.snapshot.xml")
-	for _, name := range names {
-		generated = append(generated, path.Join("configs", name))
-	}
-	generated = append(generated, path.Join("metadata", "topology.json"))
+	generated = append(generated, derived...)
 	for _, name := range removed {
-		generated = append(generated, path.Join("configs", name))
+		if strings.Contains(name, "/") {
+			generated = append(generated, name)
+		} else {
+			generated = append(generated, path.Join("configs", name))
+		}
 	}
 
 	return ExportResult{
-		XMLSize:     len(files.xml),
-		ConfigCount: len(files.configs),
-		DeviceCount: files.devices,
-		LinkCount:   files.links,
-		Files:       generated,
-		Removed:     removed,
+		XMLSize:      len(files.xml),
+		ConfigCount:  len(files.configs),
+		HostCount:    len(files.hosts),
+		ServiceCount: len(files.services),
+		DeviceCount:  files.devices,
+		LinkCount:    files.links,
+		Files:        generated,
+		Removed:      removed,
 	}, nil
 }
 
@@ -122,11 +106,26 @@ func prepareSnapshot(sourceFile string, xmlData []byte) (exportFiles, error) {
 	}
 
 	configs := make(map[string][]byte)
+	hosts := make(map[string][]byte)
+	services := make(map[string][]byte)
 	for _, device := range doc.Devices {
-		if len(device.RunningConfig) == 0 {
-			continue
+		if len(device.RunningConfig) > 0 {
+			configs[topology.ConfigFileName(device)] = []byte(strings.Join(device.RunningConfig, "\n") + "\n")
 		}
-		configs[topology.ConfigFileName(device)] = []byte(strings.Join(device.RunningConfig, "\n") + "\n")
+		if device.HostConfig != nil {
+			hostJSON, err := device.HostConfig.JSON()
+			if err != nil {
+				return exportFiles{}, err
+			}
+			hosts[topology.HostFileName(device)] = hostJSON
+		}
+		if device.ServerServices != nil {
+			svcJSON, err := device.ServerServices.JSON()
+			if err != nil {
+				return exportFiles{}, err
+			}
+			services[topology.ServiceFileName(device)] = svcJSON
+		}
 	}
 
 	metadata, err := topology.CatalogFor(sourceFile, doc).JSON()
@@ -137,10 +136,67 @@ func prepareSnapshot(sourceFile string, xmlData []byte) (exportFiles, error) {
 	return exportFiles{
 		xml:      xmlData,
 		configs:  configs,
+		hosts:    hosts,
+		services: services,
 		metadata: metadata,
 		devices:  len(doc.Devices),
 		links:    len(doc.Links),
 	}, nil
+}
+
+func writeDerivedSnapshotFiles(projectDir string, files exportFiles) (generated []string, removed []string, err error) {
+	sections := []struct {
+		dirName string
+		ext     string
+		items   map[string][]byte
+		always  bool
+	}{
+		{dirName: "configs", ext: ".cfg", items: files.configs, always: true},
+		{dirName: "hosts", ext: ".json", items: files.hosts, always: false},
+		{dirName: "services", ext: ".json", items: files.services, always: false},
+	}
+
+	for _, sec := range sections {
+		dirPath := filepath.Join(projectDir, sec.dirName)
+		if len(sec.items) > 0 || sec.always {
+			if mkErr := os.MkdirAll(dirPath, 0o755); mkErr != nil {
+				return nil, nil, fmt.Errorf("snapshot: create %s: %w", dirPath, mkErr)
+			}
+		}
+		names := make([]string, 0, len(sec.items))
+		for name := range sec.items {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			if wErr := fsx.WriteFileAtomic(filepath.Join(dirPath, name), sec.items[name], 0o644); wErr != nil {
+				return nil, nil, wErr
+			}
+			generated = append(generated, path.Join(sec.dirName, name))
+		}
+		pruned, pErr := pruneDirFiles(dirPath, sec.items, sec.ext)
+		if pErr != nil {
+			return nil, nil, pErr
+		}
+		for _, name := range pruned {
+			if sec.dirName == "configs" {
+				removed = append(removed, name)
+			} else {
+				removed = append(removed, path.Join(sec.dirName, name))
+			}
+		}
+	}
+
+	metadataDir := filepath.Join(projectDir, "metadata")
+	if mkErr := os.MkdirAll(metadataDir, 0o755); mkErr != nil {
+		return nil, nil, fmt.Errorf("snapshot: create %s: %w", metadataDir, mkErr)
+	}
+	if wErr := fsx.WriteFileAtomic(filepath.Join(metadataDir, "topology.json"), files.metadata, 0o644); wErr != nil {
+		return nil, nil, wErr
+	}
+	generated = append(generated, path.Join("metadata", "topology.json"))
+
+	return generated, removed, nil
 }
 
 // DefaultSnapshotDir returns the conventional snapshot directory for a .pkt file:
